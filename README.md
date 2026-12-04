@@ -40,9 +40,9 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 |---|---|---|---|---|
 | A | Server dan API | [ISI] | [ISI] | [ISI] |
 | B | Data dan state | [ISI] | [ISI] | [ISI] |
-| C | Layar mahasiswa | [ISI] | [ISI] | [ISI] |
+| C | Layar mahasiswa | [ Muhammad Althaf Arrajab ] | [ 102022300422 ] | [ISI] |
 | D | Layar dosen dan komponen bersama | [ISI] | [ISI] | [ISI] |
-| E | Notifikasi, pengaturan, pengujian | [ISI] | [ISI] | [ISI] |
+| E | Notifikasi, pengaturan, pengujian | Muhammad Althaf] | [ISI] | [ISI] |
 
 ## 🗂️ Struktur Folder
 
