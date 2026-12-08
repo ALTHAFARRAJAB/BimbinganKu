@@ -32,7 +32,11 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 
 ## 🖼️ Wireframe
 
-![Wireframe 8 layar](docs/wireframe.png)
+![Wireframe layar 01 sampai 08](docs/wireframe_01-08.png)
+
+![Wireframe layar 09 sampai 12](docs/wireframe_09-12.png)
+
+Desain visual dan prototype lengkap (12 layar, 29 varian status) ada di Figma. Rancangan lengkap: [`docs/Dokumen_Rancangan_BimbinganKu.pdf`](docs/Dokumen_Rancangan_BimbinganKu.pdf).
 
 ## 👥 Tim
 
@@ -41,8 +45,8 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 | A | Server dan API | [ISI] | [ISI] | [ISI] |
 | B | Data dan state | [ISI] | [ISI] | [ISI] |
 | C | Layar mahasiswa | [ISI] | [ISI] | [ISI] |
-| D | Layar dosen dan komponen bersama | [ISI] | [ISI] | [ISI] |
-| E | Notifikasi, pengaturan, pengujian | [ISI] | [ISI] | [ISI] |
+| D | Layar dosen | [ISI] | [ISI] | [ISI] |
+| E | Komponen bersama, notifikasi, pengaturan, pengujian | [ISI] | [ISI] | [ISI] |
 
 ## 🗂️ Struktur Folder
 
@@ -51,22 +55,22 @@ BimbinganKu/
 ├── bimbingan_ku/                 # Aplikasi Flutter
 │   ├── lib/
 │   │   ├── main.dart                    # B: titik awal + MultiProvider
-│   │   ├── app/                         # B dan D: tema, format
+│   │   ├── app/                         # B: aplikasi, kerangka_navigasi, format; E: tema
 │   │   ├── data/
-│   │   │   ├── models/                  # B: Slot, Bimbingan, StatusBimbingan
+│   │   │   ├── models/                  # B: slot, bimbingan, tindak_lanjut
 │   │   │   └── services/                # B: API; E: notifikasi
 │   │   ├── state/                       # B: stores; E: pengaturan
 │   │   └── ui/                          # satu fitur = satu folder
-│   │       ├── utama/                   # B: navigasi bawah menurut peran
-│   │       ├── beranda/                 # C: beranda mahasiswa
-│   │       ├── form/                    # C: form ajukan
-│   │       ├── detail/                  # C: detail bimbingan
-│   │       ├── riwayat/                 # C: riwayat
-│   │       ├── dosen/                   # D: beranda dosen, form slot, catatan
-│   │       ├── profil/                  # E: profil dan pengaturan
-│   │       └── widgets/                 # D: komponen bersama
+│   │       ├── beranda/                 # C: layar 01
+│   │       ├── form/                    # C: layar 02
+│   │       ├── detail/                  # C: layar 03
+│   │       ├── riwayat/                 # C: layar 04
+│   │       ├── catatan/                 # C: layar 05
+│   │       ├── dosen/                   # D: layar 07 sampai 12
+│   │       ├── profil/                  # E: layar 06 dan 06b
+│   │       └── widgets/                 # E: komponen bersama
 │   └── test/                            # E: widget test (+ data contoh)
-├── server/                       # A: REST API (Dart Shelf)
+├── server/                       # A: REST API (Dart Shelf, penyimpanan JSON)
 │   ├── bin/server.dart
 │   ├── lib/
 │   ├── data/                            # seed.json
@@ -84,13 +88,12 @@ Setiap folder berisi `README.md` kecil yang menyebut **pemilik** dan **isi yang 
 | Endpoint | Fungsi | Kode khusus |
 |---|---|---|
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
-| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok |
+| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok, dan 409 saat menghapus slot yang punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
-| `PATCH /api/bimbingan/{id}` | Ubah status, alasan, catatan, centang tindak lanjut | 400 jika status tidak sah |
-| `DELETE /api/bimbingan/{id}` | Batalkan pengajuan (hanya saat `diajukan`) | 204 |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah |
 
-Status: `diajukan` → `disetujui` atau `ditolak`; `disetujui` → `selesai` atau `dibatalkan`.
+Status: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
 Rincian ada di [`docs/kontrak.md`](docs/kontrak.md).
 
 ## 🚀 Menjalankan
@@ -134,9 +137,9 @@ Satu cabang per peran, digabung lewat pull request. Aturan lengkap di [`CONTRIBU
 
 - [ ] **A** Endpoint slot dan bimbingan, aturan 409, test server
 - [ ] **B** Model, service, stores, `MultiProvider`, navigasi utama
-- [ ] **C** Layar 1, 2, 3, dan 7 (mahasiswa)
-- [ ] **D** Layar 4, 5, dan 6 (dosen) dan komponen bersama
-- [ ] **E** Notifikasi, pengaturan (layar 8), pengujian, uji di HP
+- [ ] **C** Layar mahasiswa: 01 sampai 05 dan variannya
+- [ ] **D** Layar dosen: 07 sampai 12 dan variannya
+- [ ] **E** Tema dan komponen bersama, notifikasi, layar 06, pengujian, uji di HP
 
 **Checklist Tugas Besar 1 (P13)**
 - [ ] Dokumen rancangan PDF (maksimal 5 halaman)

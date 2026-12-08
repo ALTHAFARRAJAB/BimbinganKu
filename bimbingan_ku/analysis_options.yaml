@@ -1,0 +1,8 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    directives_ordering: true # urutkan impor (dart, package, relatif)
+
+formatter:
+  page_width: 100

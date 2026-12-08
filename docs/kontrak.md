@@ -1,0 +1,64 @@
+# Kontrak Antaranggota
+
+Dokumen ini adalah kesepakatan bentuk data dan antarmuka agar kelima anggota dapat bekerja paralel.
+**Mengubahnya butuh persetujuan tim** (lihat `CONTRIBUTING.md`).
+
+## 1. Model
+
+**`Slot`**: `id`, `dosen`, `tanggal` (YYYY-MM-DD), `jamMulai` (HH.mm), `jamSelesai`, `lokasi`, `terisi` (bool)
+
+**`Bimbingan`**: `id`, `slotId`, `slot` (objek: tanggal, jam, lokasi; disertakan di respons GET), `mahasiswa`, `nim`, `topik`,
+`tautanDokumen`, `status`, `alasanTolak`, `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`
+
+## 2. Status bimbingan
+
+```text
+diajukan --> disetujui --> selesai   (wajib ada catatan)
+    |-------> ditolak                (wajib ada alasanTolak)
+    +-------> dibatalkan             (hanya oleh mahasiswa pengaju)
+```
+
+Perpindahan lain ditolak server dengan **400**. Pembatalan memakai `PATCH` status `dibatalkan` (bukan DELETE) agar riwayat
+tetap tersimpan. Mahasiswa hanya dapat membatalkan pengajuan miliknya selama status `diajukan`. Hanya dosen pemilik slot yang boleh menyetujui, menolak, dan mencatat.
+
+## 3. Format respons
+
+Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan", "detail": {"field": "pesan"}}`.
+
+| Kode | Arti |
+|---|---|
+| 200 / 201 | Berhasil / dibuat |
+| 204 | Dihapus, tanpa isi |
+| 400 | Data tidak valid atau perpindahan status tidak sah |
+| 404 | Id tidak ditemukan |
+| 409 | Slot bentrok atau sudah terisi |
+
+## 4. Endpoint
+
+| Endpoint | Fungsi | Kode khusus |
+|---|---|---|
+| `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
+| `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
+| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok |
+| `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
+| `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
+| `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan |
+
+## 5. Antarmuka Flutter
+
+| Kelas | Pemilik | Anggota publik |
+|---|---|---|
+| `SlotStore` | B | `daftar`, `memuat`, `error`, `muat()`, `buka()`, `ubah()`, `hapus()` |
+| `BimbinganStore` | B | `daftar`, `memuat`, `error`, `muat()`, `ajukan()`, `ubahStatus()`, `batalkan()`, `simpanCatatan()`, `centangTindakLanjut()` |
+| `LayananNotifikasi` | E | `siapkan()`, `tampilkan({judul, isi})` |
+| `NotifikasiCatat` | E | Versi untuk test: mencatat `judul` yang ditampilkan |
+| `Pengaturan` | E | `peran` (mahasiswa atau dosen), `nama`, `notifikasiStatus`, `pengingatH1` |
+| `ApiException` | B | `pesan`, `detail`, `statusCode` |
+
+## 6. Urutan kerja awal
+
+1. B menerbitkan model dan store dengan **data contoh** (tanpa server), dan E menerbitkan tema serta komponen bersama, agar C dan D bisa langsung membuat layar.
+2. A menerbitkan server dengan data seed sesuai bentuk di atas.
+3. E menerbitkan `NotifikasiCatat` dan `Pengaturan` sederhana.
+4. Setelah server siap, B mengganti sumber data contoh dengan service HTTP. Layar tidak perlu diubah.
