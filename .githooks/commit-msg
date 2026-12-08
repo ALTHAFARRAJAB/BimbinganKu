@@ -1,0 +1,62 @@
+#!/bin/sh
+# Hook commit-msg: memastikan setiap commit mengikuti format dan memiliki penjelasan (body).
+
+MSG_FILE="$1"
+
+# Hapus atribusi otomatis Claude/AI jika ada (Co-Authored-By / Generated with)
+TMP_MSG=$(mktemp)
+grep -Ev '^[[:space:]]*(Co-Authored-By:.*(Claude|anthropic)|🤖 Generated with)' "$MSG_FILE" > "$TMP_MSG"
+mv "$TMP_MSG" "$MSG_FILE"
+
+# Izinkan commit otomatis dari Git (Merge, Revert)
+FIRST_LINE=$(head -n 1 "$MSG_FILE" | tr -d '\r')
+case "$FIRST_LINE" in
+  Merge\ *|Revert\ *)
+    exit 0
+    ;;
+esac
+
+# 1. Cek format baris pertama: jenis(area): ringkasan singkat
+if ! printf '%s\n' "$FIRST_LINE" | grep -Eq '^(fitur|perbaikan|uji|refaktor|dok)\([a-z0-9_-]+\): .{5,}$'; then
+  echo ""
+  echo "❌ COMMIT DITOLAK: Format judul commit tidak sesuai."
+  echo "   Judul saat ini : $FIRST_LINE"
+  echo "   Format wajib   : jenis(area): ringkasan singkat (minimal 5 karakter)"
+  echo "   Pilihan jenis  : fitur | perbaikan | uji | refaktor | dok"
+  echo ""
+  echo "   Contoh:"
+  echo "   git commit -m \"fitur(ui-mahasiswa): tambah validasi form\" \\"
+  echo "     -m \"- Menambahkan validasi field topik dan tanggal pada form ajukan"
+  echo "- Dibantu agent AI untuk merapikan widget input dan pesan error\""
+  echo ""
+  exit 1
+fi
+
+# 2. Cek apakah ada baris kedua yang kosong (pemisah judul & penjelasan)
+SECOND_LINE=$(sed -n '2p' "$MSG_FILE" | tr -d '\r')
+if [ -n "$SECOND_LINE" ]; then
+  echo ""
+  echo "❌ COMMIT DITOLAK: Harus ada baris kosong setelah judul commit, diikuti penjelasan."
+  echo ""
+  exit 1
+fi
+
+# 3. Cek isi penjelasan (body) — abaikan baris kosong dan komentar '#'
+BODY=$(tail -n +3 "$MSG_FILE" | tr -d '\r' | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$')
+BODY_LEN=$(printf '%s' "$BODY" | wc -c | tr -d ' ')
+
+if [ -z "$BODY" ] || [ "$BODY_LEN" -lt 10 ]; then
+  echo ""
+  echo "❌ COMMIT DITOLAK: Penjelasan commit (body) wajib diisi (minimal 10 karakter)."
+  echo "   Jelaskan apa saja yang dikerjakan (termasuk jika dibantu agent AI)"
+  echo "   agar anggota tim lain memahami perubahan yang dibuat."
+  echo ""
+  echo "   Contoh:"
+  echo "   git commit -m \"fitur(ui-mahasiswa): tambah validasi form\" \\"
+  echo "     -m \"- Menambahkan validasi topik minimal 5 karakter"
+  echo "- Menyesuaikan pesan error sesuai tema aplikasi\""
+  echo ""
+  exit 1
+fi
+
+exit 0
