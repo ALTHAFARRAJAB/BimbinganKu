@@ -28,3 +28,10 @@ test_screen.png
 # Data server saat berjalan (seed.json tetap dilacak)
 server/data/slot.json
 server/data/bimbingan.json
+
+# Claude Code & AI Agent lokal (tidak di-push ke GitHub)
+.claude/
+.claude-flow/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json

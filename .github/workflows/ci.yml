@@ -1,0 +1,47 @@
+name: CI - Analyze & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  flutter_app:
+    name: Flutter App (bimbingan_ku)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bimbingan_ku
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+
+  dart_server:
+    name: Dart Server (server)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Install dependencies
+        run: dart pub get
+      - name: Analyze
+        run: dart analyze
+      - name: Test
+        run: |
+          if ls test/*_test.dart >/dev/null 2>&1; then
+            dart test
+          else
+            echo "Belum ada file *_test.dart di server/test/"
+          fi

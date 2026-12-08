@@ -16,6 +16,10 @@ Mengubah berkas milik anggota lain dilakukan lewat diskusi dan pull request, buk
 
 ## 2. Alur Git
 
+0. **Wajib sekali di awal (aktifkan aturan commit & push):**
+   - Windows (PowerShell): `.\scripts\setup-hooks.ps1`
+   - macOS / Linux / Git Bash: `sh scripts/setup-hooks.sh`
+   *(Ini mengaktifkan `.githooks/commit-msg` dan `.githooks/pre-push` sehingga commit tanpa penjelasan dan push yang gagal analyze/test otomatis ditolak.)*
 1. Pastikan `main` terbaru: `git checkout main && git pull`.
 2. Buat atau pakai cabang peranmu: `git checkout -b fitur/<nama>` (lihat tabel di README).
 3. Commit kecil dan sering.
@@ -29,7 +33,14 @@ Mengubah berkas milik anggota lain dilakukan lewat diskusi dan pull request, buk
 
 ## 3. Pesan commit
 
-Format: `jenis(area): ringkasan singkat`
+Format **wajib** (diperiksa otomatis oleh hook `commit-msg`):
+
+```text
+jenis(area): ringkasan singkat
+
+- Penjelasan apa saja yang dikerjakan (WAJIB diisi, minimal 10 karakter)
+- Jika memakai agent AI, tuliskan bagian mana yang dikerjakan/diubah AI
+```
 
 | Jenis | Dipakai untuk |
 |---|---|
@@ -39,7 +50,12 @@ Format: `jenis(area): ringkasan singkat`
 | `refaktor` | Merapikan kode tanpa mengubah perilaku |
 | `dok` | Dokumentasi |
 
-Contoh: `fitur(ui-mahasiswa): tambah form ajukan dengan validasi topik`
+Contoh:
+```bash
+git commit -m "fitur(ui-mahasiswa): tambah form ajukan dengan validasi topik" \
+  -m "- Menambahkan validasi topik minimal 5 karakter dan tanggal
+- Dibantu agent AI untuk menyusun widget form dan pesan error"
+```
 
 ## 4. Aturan kode (dari PDF P13)
 
