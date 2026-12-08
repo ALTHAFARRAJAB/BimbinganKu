@@ -1,5 +1,5 @@
 import 'package:bimbingan_ku/app/tema.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // TODO(B): tambahkan inisialisasi Pengaturan, layanan notifikasi, dan MultiProvider
 // (SlotStore, BimbinganStore) seperti di main.dart Temuin. Ganti `home` dengan HalamanUtama.
