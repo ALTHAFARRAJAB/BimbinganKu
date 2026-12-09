@@ -18,9 +18,9 @@ void main() {
   int jumlah(Database d, String tabel) =>
       d.select('SELECT COUNT(*) AS n FROM $tabel').first['n'] as int;
 
-  test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1', () {
+  test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1, ditambah dihapus', () {
     expect(kolom('slot'), [
-      'id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', //
+      'id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', 'dihapus', //
     ]);
     expect(kolom('bimbingan'), [
       'id', 'slotId', 'mahasiswa', 'nim', 'topik', 'tautanDokumen', 'status', //

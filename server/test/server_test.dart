@@ -1,12 +1,15 @@
 import 'dart:convert';
 
+import 'package:bimbingan_ku_api/penyimpanan.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
 import '../bin/server.dart';
 
 Future<(int, Map<String, dynamic>)> ambil(String jalur) async {
-  final res = await buatRouter().call(Request('GET', Uri.parse('http://localhost$jalur')));
+  final db = bukaPenyimpanan(':memory:', seed: 'data/seed.json');
+  addTearDown(db.close);
+  final res = await buatRouter(db).call(Request('GET', Uri.parse('http://localhost$jalur')));
   return (res.statusCode, jsonDecode(await res.readAsString()) as Map<String, dynamic>);
 }
 
