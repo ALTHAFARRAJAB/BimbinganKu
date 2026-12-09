@@ -24,7 +24,12 @@ void pasangRuteBimbingan(Router app, Database db) {
   });
 
   app.post('/api/bimbingan', (Request req) => _ajukan(db, req));
-  app.patch('/api/bimbingan/<id|[0-9]+>', (Request req, String id) => _ubahStatus(db, req, id));
+  app.patch('/api/bimbingan/<id|[0-9]+>', (Request req, String id) async {
+    final isi = await bacaObjek(req);
+    if (isi == null) return gagal(400, 'Isi harus berupa objek JSON');
+    final centang = isi.containsKey('butir') && !isi.containsKey('status');
+    return centang ? _centang(db, isi, id) : _ubahStatus(db, isi, id);
+  });
 }
 
 /// Tidak ada `await` antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali.
@@ -67,34 +72,36 @@ Future<Response> _ajukan(Database db, Request req) async {
   return sukses(_bimbingan(db.select('$_pilih WHERE b.id = ?', [id]).first), status: 201);
 }
 
-/// Tidak ada `await` antara cek status dan penulisan, jadi perubahan hanya berlaku sekali.
+// Kedua PATCH berjalan tanpa `await` sejak cek sampai tulis, jadi perubahan tidak saling menimpa.
 // shortcut: identitas (dosen atau nim) diambil dari isi permintaan, ganti dengan token pada P14.
-Future<Response> _ubahStatus(Database db, Request req, String id) async {
-  final isi = await bacaObjek(req);
-  if (isi == null) return gagal(400, 'Isi harus berupa objek JSON');
+Response _ubahStatus(Database db, Map<String, dynamic> isi, String id) {
   final salah = validasiPerubahan(isi);
   if (salah.isNotEmpty) return gagal(400, 'Perubahan status tidak valid', detail: salah);
 
-  final ditemukan = db.select('$_pilih WHERE b.id = ?', [int.tryParse(id)]);
-  if (ditemukan.isEmpty) return gagal(404, 'Pengajuan tidak ditemukan');
-  final lama = ditemukan.first;
+  final lama = _cariBimbingan(db, id);
+  if (lama == null) return gagal(404, 'Pengajuan tidak ditemukan');
   final status = isi['status'] as String;
-  final pemilik = fieldPelaku(status);
-  if ((isi[pemilik] as String).trim() != lama[pemilik]) {
-    return gagal(403, 'Hanya dosen pemilik slot atau mahasiswa pengaju yang berhak');
-  }
+  if (!_pelakuCocok(isi, lama, [fieldPelaku(status)])) return _bukanPihakTerkait();
   if (lama['status'] != statusAsal[status]) {
     return gagal(400, 'Pengajuan berstatus ${lama['status']} tidak bisa menjadi $status');
   }
 
+  final tindakLanjut = status == 'selesai'
+      ? jsonEncode([
+          for (final teks in (isi['tindakLanjut'] as List?) ?? const [])
+            {'teks': (teks as String).trim(), 'selesai': false},
+        ])
+      : lama['tindakLanjut'];
   db.execute('BEGIN');
   try {
     db.execute(
-      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, diubah = ? WHERE id = ?',
+      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, tindakLanjut = ?, '
+      'diubah = ? WHERE id = ?',
       [
         status,
         status == 'ditolak' ? (isi['alasanTolak'] as String).trim() : null,
         status == 'selesai' ? (isi['catatan'] as String).trim() : null,
+        tindakLanjut,
         DateTime.now().toUtc().toIso8601String(),
         lama['id'],
       ],
@@ -108,8 +115,47 @@ Future<Response> _ubahStatus(Database db, Request req, String id) async {
     db.execute('ROLLBACK');
     rethrow;
   }
-  return sukses(_bimbingan(db.select('$_pilih WHERE b.id = ?', [lama['id']]).first));
+  return sukses(_bimbingan(_cariBimbingan(db, id)!));
 }
+
+Response _centang(Database db, Map<String, dynamic> isi, String id) {
+  final salah = validasiCentang(isi);
+  if (salah.isNotEmpty) return gagal(400, 'Centang tidak valid', detail: salah);
+
+  final lama = _cariBimbingan(db, id);
+  if (lama == null) return gagal(404, 'Pengajuan tidak ditemukan');
+  if (!_pelakuCocok(isi, lama, ['nim', 'dosen'])) return _bukanPihakTerkait();
+  if (lama['status'] != 'selesai') {
+    return gagal(400, 'Tindak lanjut hanya bisa dicentang setelah bimbingan selesai');
+  }
+
+  final daftar = jsonDecode(lama['tindakLanjut'] as String) as List;
+  final butir = isi['butir'] as int;
+  if (butir >= daftar.length) {
+    return gagal(400, 'Centang tidak valid', detail: {'butir': 'Tidak ada butir itu'});
+  }
+  (daftar[butir] as Map<String, dynamic>)['selesai'] = isi['selesai'];
+  db.execute('UPDATE bimbingan SET tindakLanjut = ?, diubah = ? WHERE id = ?', [
+    jsonEncode(daftar),
+    DateTime.now().toUtc().toIso8601String(),
+    lama['id'],
+  ]);
+  return sukses(_bimbingan(_cariBimbingan(db, id)!));
+}
+
+Row? _cariBimbingan(Database db, String id) {
+  final baris = db.select('$_pilih WHERE b.id = ?', [int.tryParse(id)]);
+  return baris.isEmpty ? null : baris.first;
+}
+
+/// Setiap field identitas yang dikirim harus sama dengan data pengajuan.
+bool _pelakuCocok(Map<String, dynamic> isi, Row lama, List<String> field) => [
+  for (final f in field)
+    if (isi.containsKey(f)) (isi[f] as String).trim() == lama[f],
+].every((cocok) => cocok);
+
+Response _bukanPihakTerkait() =>
+    gagal(403, 'Hanya dosen pemilik slot atau mahasiswa pengaju yang berhak');
 
 Map<String, Object?> _bimbingan(Row b) => {
   'id': b['id'],
