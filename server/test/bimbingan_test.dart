@@ -51,6 +51,7 @@ void main() {
       'alasanTolak': null,
       'catatan': null,
       'tindakLanjut': [],
+      'kesiapan': null,
     });
     final (_, slot) = await kirim('GET', '/api/slot?terbuka=true');
     expect([for (final s in slot['data'] as List) s['id']], [3]);
