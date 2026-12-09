@@ -26,8 +26,7 @@ __pycache__/
 test_screen.png
 
 # Data server saat berjalan (seed.json tetap dilacak)
-server/data/slot.json
-server/data/bimbingan.json
+server/data/*.db
 
 # Claude Code & AI Agent lokal (tidak di-push ke GitHub)
 .claude/

@@ -70,7 +70,7 @@ BimbinganKu/
 │   │       ├── profil/                  # E: layar 06 dan 06b
 │   │       └── widgets/                 # E: komponen bersama
 │   └── test/                            # E: widget test (+ data contoh)
-├── server/                       # A: REST API (Dart Shelf, penyimpanan JSON)
+├── server/                       # A: REST API (Dart Shelf, penyimpanan SQLite)
 │   ├── bin/server.dart
 │   ├── lib/
 │   ├── data/                            # seed.json
