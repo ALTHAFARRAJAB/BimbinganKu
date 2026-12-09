@@ -1,0 +1,20 @@
+{
+  "slot": [
+    {"id": 1, "dosen": "Dosen Contoh A", "tanggal": "2026-12-14", "jamMulai": "09.00", "jamSelesai": "10.00", "lokasi": "Ruang Dosen 301", "terisi": 1},
+    {"id": 2, "dosen": "Dosen Contoh A", "tanggal": "2026-12-15", "jamMulai": "13.00", "jamSelesai": "14.00", "lokasi": "https://meet.example.com/bimbingan", "terisi": 0},
+    {"id": 3, "dosen": "Dosen Contoh B", "tanggal": "2026-12-16", "jamMulai": "10.00", "jamSelesai": "11.00", "lokasi": "Lab 2", "terisi": 0}
+  ],
+  "bimbingan": [
+    {
+      "slotId": 1,
+      "mahasiswa": "Mahasiswa Contoh",
+      "nim": "0000000000",
+      "topik": "Revisi Bab 1: latar belakang",
+      "tautanDokumen": "https://docs.example.com/bab1",
+      "status": "diajukan",
+      "tindakLanjut": [],
+      "dibuat": "2026-12-09T09:00:00Z",
+      "diubah": "2026-12-09T09:00:00Z"
+    }
+  ]
+}

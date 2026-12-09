@@ -10,10 +10,11 @@ dart test
 
 **Isi yang diharapkan:**
 
-- `bin/server.dart`: rute dan respons (pola sama seperti Temuin: `json()`, `buatRouter()`, `logRequests()`)
+- `bin/server.dart`: rute (pola sama seperti Temuin: `buatRouter()`, `logRequests()`)
 - `lib/validasi.dart`: aturan validasi slot dan bimbingan, serta perpindahan status (fungsi murni, mudah diuji)
-- `lib/penyimpanan.dart`: penyimpanan berkas JSON (`tambah`, `ubah`, `hapus`, `cari`)
-- `data/seed.json`: data awal. Berkas `slot.json` dan `bimbingan.json` dibuat saat server berjalan dan tidak dilacak Git
+- `lib/penyimpanan.dart`: penyimpanan SQLite (skema tabel `slot` dan `bimbingan`)
+- `lib/respons.dart`: bentuk respons sukses dan gagal
+- `data/seed.json`: data awal. Berkas `bimbingan.db` dibuat saat server berjalan dari folder `server/` dan tidak dilacak Git; hapus untuk mengulang dari seed
 - `test/`: test validasi, aturan 409, dan perpindahan status
 - `uji_curl.sh`: skrip uji endpoint (opsional, seperti di Temuin)
 
