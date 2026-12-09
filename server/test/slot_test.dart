@@ -1,28 +1,16 @@
-import 'dart:convert';
-
 import 'package:bimbingan_ku_api/penyimpanan.dart';
-import 'package:shelf/shelf.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
-import '../bin/server.dart';
+import 'bantuan.dart';
 
 void main() {
   late Database db;
   setUp(() => db = bukaPenyimpanan(':memory:', seed: 'data/seed.json'));
   tearDown(() => db.close());
 
-  Future<(int, dynamic)> kirim(String metode, String jalur, [Object? isi]) async {
-    final res = await buatRouter(db).call(
-      Request(
-        metode,
-        Uri.parse('http://localhost$jalur'),
-        body: isi is String || isi == null ? isi : jsonEncode(isi),
-      ),
-    );
-    final teks = await res.readAsString();
-    return (res.statusCode, teks.isEmpty ? null : jsonDecode(teks) as dynamic);
-  }
+  Future<(int, dynamic)> kirim(String metode, String jalur, [Object? isi]) =>
+      kirimKe(db, metode, jalur, isi);
 
   Future<List<int>> idSlot([String kueri = '']) async {
     final (_, isi) = await kirim('GET', '/api/slot$kueri');
