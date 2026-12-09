@@ -28,6 +28,15 @@ Map<String, String> validasiBimbingan(Map<String, dynamic> isi) {
   return salah;
 }
 
+/// Keputusan dosen atas pengajuan.
+Map<String, String> validasiKeputusan(Map<String, dynamic> isi) {
+  final status = isi['status'];
+  return {
+    if (status != 'disetujui' && status != 'ditolak') 'status': 'Pilih disetujui atau ditolak',
+    ..._wajibDiisi(isi, ['dosen', if (status == 'ditolak') 'alasanTolak']),
+  };
+}
+
 Map<String, String> _wajibDiisi(Map<String, dynamic> isi, List<String> daftarField) => {
   for (final field in daftarField)
     if (isi[field] case final nilai when nilai is! String || nilai.trim().isEmpty)
