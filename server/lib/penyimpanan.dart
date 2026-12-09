@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS slot (
   jamMulai TEXT NOT NULL,
   jamSelesai TEXT NOT NULL,
   lokasi TEXT NOT NULL,
-  terisi INTEGER NOT NULL DEFAULT 0 CHECK (terisi IN (0, 1))
+  terisi INTEGER NOT NULL DEFAULT 0 CHECK (terisi IN (0, 1)),
+  dihapus INTEGER NOT NULL DEFAULT 0 CHECK (dihapus IN (0, 1)) -- riwayat bimbingan tetap merujuk
 );
 CREATE TABLE IF NOT EXISTS bimbingan (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

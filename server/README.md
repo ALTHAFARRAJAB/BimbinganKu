@@ -12,6 +12,7 @@ dart test
 
 - `bin/server.dart`: rute (pola sama seperti Temuin: `buatRouter()`, `logRequests()`)
 - `lib/validasi.dart`: aturan validasi slot dan bimbingan, serta perpindahan status (fungsi murni, mudah diuji)
+- `lib/rute_slot.dart`: endpoint `/api/slot`. Hapus slot hanya menandai kolom `dihapus` agar riwayat bimbingan utuh. Jika `data/bimbingan.db` dibuat sebelum kolom itu ada, hapus berkasnya
 - `lib/penyimpanan.dart`: penyimpanan SQLite (skema tabel `slot` dan `bimbingan`)
 - `lib/respons.dart`: bentuk respons sukses dan gagal
 - `data/seed.json`: data awal. Berkas `bimbingan.db` dibuat saat server berjalan dari folder `server/` dan tidak dilacak Git; hapus untuk mengulang dari seed
