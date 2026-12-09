@@ -21,6 +21,10 @@ diajukan --> disetujui --> selesai   (wajib ada catatan)
 Perpindahan lain ditolak server dengan **400**. Pembatalan memakai `PATCH` status `dibatalkan` (bukan DELETE) agar riwayat
 tetap tersimpan. Mahasiswa hanya dapat membatalkan pengajuan miliknya selama status `diajukan`. Hanya dosen pemilik slot yang boleh menyetujui, menolak, dan mencatat.
 
+Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`.
+`dosen` wajib dan harus sama dengan dosen pemilik slot (sementara, sampai token pada tahap P14); `alasanTolak` wajib saat menolak.
+Pengajuan yang ditolak membuat slotnya terbuka lagi (`terisi` = false).
+
 ## 3. Format respons
 
 Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan", "detail": {"field": "pesan"}}`.
@@ -30,6 +34,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | 200 / 201 | Berhasil / dibuat |
 | 204 | Dihapus, tanpa isi |
 | 400 | Data tidak valid atau perpindahan status tidak sah |
+| 403 | Bukan dosen pemilik slot |
 | 404 | Id tidak ditemukan |
 | 409 | Slot bentrok atau sudah terisi |
 
@@ -43,7 +48,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot |
 
 ## 5. Antarmuka Flutter
 
