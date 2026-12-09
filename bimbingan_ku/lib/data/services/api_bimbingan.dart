@@ -1,0 +1,102 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:bimbingan_ku/data/models/bimbingan.dart';
+import 'package:bimbingan_ku/data/models/slot.dart';
+import 'package:http/http.dart' as http;
+
+class ApiException implements Exception {
+  const ApiException(this.pesan, {this.statusCode, this.detail});
+
+  final String pesan;
+  final int? statusCode;
+  final Map<String, dynamic>? detail;
+}
+
+class ApiBimbingan {
+  ApiBimbingan(this.alamat, {http.Client? client}) : _client = client ?? http.Client();
+
+  final Uri alamat;
+  final http.Client _client;
+
+  Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) async {
+    final data = await _minta('GET', '/api/bimbingan', kueri: {'mahasiswa': mahasiswa}) as List;
+    return [for (final item in data) Bimbingan.fromJson(item as Map<String, dynamic>)];
+  }
+
+  Future<List<Slot>> daftarSlot() async {
+    final data = await _minta('GET', '/api/slot') as List;
+    return [for (final item in data) Slot.fromJson(item as Map<String, dynamic>)];
+  }
+
+  Future<Bimbingan> ajukan({
+    required int slotId,
+    required String mahasiswa,
+    required String nim,
+    required String topik,
+    String? tautanDokumen,
+  }) async {
+    final data = await _minta(
+      'POST',
+      '/api/bimbingan',
+      isi: {
+        'slotId': slotId,
+        'mahasiswa': mahasiswa,
+        'nim': nim,
+        'topik': topik,
+        'tautanDokumen': tautanDokumen,
+      },
+    );
+    return Bimbingan.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Bimbingan> centangTindakLanjut({
+    required int id,
+    required String nim,
+    required int butir,
+    required bool selesai,
+  }) async {
+    final data = await _minta(
+      'PATCH',
+      '/api/bimbingan/$id',
+      isi: {'nim': nim, 'butir': butir, 'selesai': selesai},
+    );
+    return Bimbingan.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Object?> _minta(
+    String metode,
+    String jalur, {
+    Map<String, String>? kueri,
+    Map<String, Object?>? isi,
+  }) async {
+    final permintaan = http.Request(metode, alamat.replace(path: jalur, queryParameters: kueri));
+    if (isi != null) {
+      permintaan.headers['Content-Type'] = 'application/json; charset=utf-8';
+      permintaan.body = jsonEncode(isi);
+    }
+
+    try {
+      final respons = await _client
+          .send(permintaan)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 10));
+      final json = jsonDecode(utf8.decode(respons.bodyBytes));
+      if (json is! Map<String, dynamic>) throw const FormatException();
+      if (respons.statusCode >= 200 && respons.statusCode < 300) return json['data'];
+      throw ApiException(
+        json['error'] as String? ?? 'Permintaan gagal. Coba lagi.',
+        statusCode: respons.statusCode,
+        detail: json['detail'] as Map<String, dynamic>?,
+      );
+    } on FormatException {
+      throw const ApiException('Respons server tidak dapat dibaca.');
+    } on TimeoutException {
+      throw const ApiException('Server terlalu lama merespons. Coba lagi.');
+    } on http.ClientException {
+      throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
+    }
+  }
+
+  void tutup() => _client.close();
+}
