@@ -1,0 +1,81 @@
+import 'dart:convert';
+
+import 'package:bimbingan_ku_api/permintaan.dart';
+import 'package:bimbingan_ku_api/respons.dart';
+import 'package:bimbingan_ku_api/validasi.dart';
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+// Tanpa saringan `dihapus`: riwayat tetap membawa data slot yang sudah dihapus.
+const _pilih =
+    'SELECT b.*, s.tanggal, s.jamMulai, s.jamSelesai, s.lokasi '
+    'FROM bimbingan b JOIN slot s ON s.id = b.slotId';
+
+void pasangRuteBimbingan(Router app, Database db) {
+  app.get('/api/bimbingan', (Request req) {
+    final kueri = req.url.queryParameters;
+    final baris = db.select(
+      '$_pilih WHERE (?1 = \'\' OR b.mahasiswa = ?1) AND (?2 = \'\' OR s.dosen = ?2) '
+      'AND (?3 = \'\' OR b.status = ?3) ORDER BY s.tanggal, s.jamMulai, b.id',
+      [kueri['mahasiswa'] ?? '', kueri['dosen'] ?? '', kueri['status'] ?? ''],
+    );
+    return sukses([for (final b in baris) _bimbingan(b)]);
+  });
+
+  app.post('/api/bimbingan', (Request req) => _ajukan(db, req));
+}
+
+/// Tidak ada `await` antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali.
+Future<Response> _ajukan(Database db, Request req) async {
+  final isi = await bacaObjek(req);
+  if (isi == null) return gagal(400, 'Isi harus berupa objek JSON');
+  final salah = validasiBimbingan(isi);
+  if (salah.isNotEmpty) return gagal(400, 'Data pengajuan tidak valid', detail: salah);
+
+  final slotId = isi['slotId'] as int;
+  final slot = db.select('SELECT terisi FROM slot WHERE id = ? AND dihapus = 0', [slotId]);
+  if (slot.isEmpty) return gagal(404, 'Slot tidak ditemukan');
+  if (slot.first['terisi'] == 1) return gagal(409, 'Slot sudah terisi');
+
+  final tautan = (isi['tautanDokumen'] as String?)?.trim() ?? '';
+  final waktu = DateTime.now().toUtc().toIso8601String();
+  final int id;
+  db.execute('BEGIN');
+  try {
+    db.execute(
+      'INSERT INTO bimbingan (slotId, mahasiswa, nim, topik, tautanDokumen, dibuat, diubah) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [
+        slotId,
+        (isi['mahasiswa'] as String).trim(),
+        (isi['nim'] as String).trim(),
+        (isi['topik'] as String).trim(),
+        tautan.isEmpty ? null : tautan,
+        waktu,
+        waktu,
+      ],
+    );
+    id = db.lastInsertRowId;
+    db.execute('UPDATE slot SET terisi = 1 WHERE id = ?', [slotId]);
+    db.execute('COMMIT');
+  } catch (_) {
+    db.execute('ROLLBACK');
+    rethrow;
+  }
+  return sukses(_bimbingan(db.select('$_pilih WHERE b.id = ?', [id]).first), status: 201);
+}
+
+Map<String, Object?> _bimbingan(Row b) => {
+  'id': b['id'],
+  'slotId': b['slotId'],
+  'slot': {
+    for (final kolom in ['tanggal', 'jamMulai', 'jamSelesai', 'lokasi']) kolom: b[kolom],
+  },
+  for (final kolom in ['mahasiswa', 'nim', 'topik', 'tautanDokumen', 'status']) kolom: b[kolom],
+  'alasanTolak': b['alasanTolak'],
+  'catatan': b['catatan'],
+  'tindakLanjut': jsonDecode(b['tindakLanjut'] as String),
+  'dibuat': b['dibuat'],
+  'diubah': b['diubah'],
+};

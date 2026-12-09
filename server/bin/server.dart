@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:bimbingan_ku_api/penyimpanan.dart';
 import 'package:bimbingan_ku_api/respons.dart';
+import 'package:bimbingan_ku_api/rute_bimbingan.dart';
 import 'package:bimbingan_ku_api/rute_slot.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
@@ -14,9 +15,9 @@ Router buatRouter(Database db) {
   app.get('/', (Request req) => sukses({'pesan': 'BimbinganKu API berjalan', 'versi': '0.1'}));
 
   pasangRuteSlot(app, db);
+  pasangRuteBimbingan(app, db);
 
-  // TODO(A): tambahkan endpoint /api/bimbingan sesuai docs/kontrak.md,
-  // lengkap dengan validasi, aturan 409 (sudah terisi), dan perpindahan status.
+  // TODO(A): tambahkan PATCH /api/bimbingan/<id> (perpindahan status) sesuai docs/kontrak.md.
 
   return app;
 }

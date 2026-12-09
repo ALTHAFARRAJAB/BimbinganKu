@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'package:bimbingan_ku_api/permintaan.dart';
 import 'package:bimbingan_ku_api/respons.dart';
 import 'package:bimbingan_ku_api/validasi.dart';
 import 'package:shelf/shelf.dart';
@@ -48,13 +47,8 @@ Response _hapus(Database db, String id) {
 
 /// Membuka (tanpa [id]) atau mengubah slot. Tidak ada `await` antara cek bentrok dan penulisan.
 Future<Response> _simpan(Database db, Request req, {int? id}) async {
-  final Object? isi;
-  try {
-    isi = jsonDecode(await req.readAsString());
-  } on FormatException {
-    return gagal(400, 'Isi harus berupa JSON');
-  }
-  if (isi is! Map<String, dynamic>) return gagal(400, 'Isi harus berupa objek JSON');
+  final isi = await bacaObjek(req);
+  if (isi == null) return gagal(400, 'Isi harus berupa objek JSON');
   final salah = validasiSlot(isi);
   if (salah.isNotEmpty) return gagal(400, 'Data slot tidak valid', detail: salah);
 
