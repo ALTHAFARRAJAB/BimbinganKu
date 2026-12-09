@@ -28,12 +28,27 @@ Map<String, String> validasiBimbingan(Map<String, dynamic> isi) {
   return salah;
 }
 
-/// Keputusan dosen atas pengajuan.
-Map<String, String> validasiKeputusan(Map<String, dynamic> isi) {
+/// Status tujuan dan satu-satunya status asal yang sah (docs/kontrak.md Bagian 2).
+const statusAsal = {
+  'disetujui': 'diajukan',
+  'ditolak': 'diajukan',
+  'selesai': 'disetujui',
+  'dibatalkan': 'diajukan',
+};
+
+/// Field identitas pelaku: pembatalan oleh mahasiswa, perubahan lain oleh dosen.
+String fieldPelaku(Object? status) => status == 'dibatalkan' ? 'nim' : 'dosen';
+
+Map<String, String> validasiPerubahan(Map<String, dynamic> isi) {
   final status = isi['status'];
   return {
-    if (status != 'disetujui' && status != 'ditolak') 'status': 'Pilih disetujui atau ditolak',
-    ..._wajibDiisi(isi, ['dosen', if (status == 'ditolak') 'alasanTolak']),
+    if (!statusAsal.containsKey(status))
+      'status': 'Pilih disetujui, ditolak, selesai, atau dibatalkan',
+    ..._wajibDiisi(isi, [
+      fieldPelaku(status),
+      if (status == 'ditolak') 'alasanTolak',
+      if (status == 'selesai') 'catatan',
+    ]),
   };
 }
 

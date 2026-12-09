@@ -24,7 +24,7 @@ void pasangRuteBimbingan(Router app, Database db) {
   });
 
   app.post('/api/bimbingan', (Request req) => _ajukan(db, req));
-  app.patch('/api/bimbingan/<id|[0-9]+>', (Request req, String id) => _putuskan(db, req, id));
+  app.patch('/api/bimbingan/<id|[0-9]+>', (Request req, String id) => _ubahStatus(db, req, id));
 }
 
 /// Tidak ada `await` antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali.
@@ -67,35 +67,42 @@ Future<Response> _ajukan(Database db, Request req) async {
   return sukses(_bimbingan(db.select('$_pilih WHERE b.id = ?', [id]).first), status: 201);
 }
 
-/// Tidak ada `await` antara cek status dan penulisan, jadi keputusan hanya berlaku sekali.
-// shortcut: identitas dosen diambil dari isi permintaan, ganti dengan token pada tahap P14.
-Future<Response> _putuskan(Database db, Request req, String id) async {
+/// Tidak ada `await` antara cek status dan penulisan, jadi perubahan hanya berlaku sekali.
+// shortcut: identitas (dosen atau nim) diambil dari isi permintaan, ganti dengan token pada P14.
+Future<Response> _ubahStatus(Database db, Request req, String id) async {
   final isi = await bacaObjek(req);
   if (isi == null) return gagal(400, 'Isi harus berupa objek JSON');
-  final salah = validasiKeputusan(isi);
-  if (salah.isNotEmpty) return gagal(400, 'Keputusan tidak valid', detail: salah);
+  final salah = validasiPerubahan(isi);
+  if (salah.isNotEmpty) return gagal(400, 'Perubahan status tidak valid', detail: salah);
 
   final ditemukan = db.select('$_pilih WHERE b.id = ?', [int.tryParse(id)]);
   if (ditemukan.isEmpty) return gagal(404, 'Pengajuan tidak ditemukan');
   final lama = ditemukan.first;
-  if ((isi['dosen'] as String).trim() != lama['dosen']) {
-    return gagal(403, 'Hanya dosen pemilik slot yang boleh memutuskan');
+  final status = isi['status'] as String;
+  final pemilik = fieldPelaku(status);
+  if ((isi[pemilik] as String).trim() != lama[pemilik]) {
+    return gagal(403, 'Hanya dosen pemilik slot atau mahasiswa pengaju yang berhak');
   }
-  if (lama['status'] != 'diajukan') {
-    return gagal(400, 'Pengajuan berstatus ${lama['status']} tidak bisa diputuskan');
+  if (lama['status'] != statusAsal[status]) {
+    return gagal(400, 'Pengajuan berstatus ${lama['status']} tidak bisa menjadi $status');
   }
 
-  final status = isi['status'] as String;
-  final ditolak = status == 'ditolak';
   db.execute('BEGIN');
   try {
-    db.execute('UPDATE bimbingan SET status = ?, alasanTolak = ?, diubah = ? WHERE id = ?', [
-      status,
-      ditolak ? (isi['alasanTolak'] as String).trim() : null,
-      DateTime.now().toUtc().toIso8601String(),
-      lama['id'],
-    ]);
-    if (ditolak) db.execute('UPDATE slot SET terisi = 0 WHERE id = ?', [lama['slotId']]);
+    db.execute(
+      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, diubah = ? WHERE id = ?',
+      [
+        status,
+        status == 'ditolak' ? (isi['alasanTolak'] as String).trim() : null,
+        status == 'selesai' ? (isi['catatan'] as String).trim() : null,
+        DateTime.now().toUtc().toIso8601String(),
+        lama['id'],
+      ],
+    );
+    // Selesai tetap terisi: waktu slot sudah terpakai.
+    if (status == 'ditolak' || status == 'dibatalkan') {
+      db.execute('UPDATE slot SET terisi = 0 WHERE id = ?', [lama['slotId']]);
+    }
     db.execute('COMMIT');
   } catch (_) {
     db.execute('ROLLBACK');
