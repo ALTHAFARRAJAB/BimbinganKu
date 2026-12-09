@@ -23,7 +23,10 @@ tetap tersimpan. Mahasiswa hanya dapat membatalkan pengajuan miliknya selama sta
 
 Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`.
 `dosen` wajib dan harus sama dengan dosen pemilik slot (sementara, sampai token pada tahap P14); `alasanTolak` wajib saat menolak.
-Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "..."}`; `catatan` wajib.
+Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakLanjut": ["teks", ...]}`; `catatan` wajib,
+`tindakLanjut` opsional (daftar teks; tiap butir dibuat dengan `selesai` = false).
+Mencentang: `{"nim": "...", "butir": 0, "selesai": true}` (tanpa `status`); `butir` adalah nomor urut mulai 0, hanya untuk bimbingan
+berstatus `selesai`. Pelaku boleh mahasiswa pengaju (`nim`) atau dosen pemilik slot (`dosen`); field yang dikirim harus cocok, jika tidak 403.
 Membatalkan: `{"status": "dibatalkan", "nim": "..."}`; `nim` harus sama dengan NIM pengaju (sementara, sampai token).
 Pengajuan yang ditolak atau dibatalkan membuat slotnya terbuka lagi (`terisi` = false); yang selesai tetap terisi.
 

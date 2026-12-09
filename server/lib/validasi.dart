@@ -49,8 +49,28 @@ Map<String, String> validasiPerubahan(Map<String, dynamic> isi) {
       if (status == 'ditolak') 'alasanTolak',
       if (status == 'selesai') 'catatan',
     ]),
+    if (status == 'selesai' && !_daftarTeksSah(isi['tindakLanjut']))
+      'tindakLanjut': 'Daftar teks tidak boleh kosong',
   };
 }
+
+/// Mencentang satu butir; pelakunya `nim` (mahasiswa) dan/atau `dosen`, minimal satu.
+Map<String, String> validasiCentang(Map<String, dynamic> isi) {
+  final butir = isi['butir'];
+  final pelaku = [
+    for (final field in ['nim', 'dosen'])
+      if (isi.containsKey(field)) field,
+  ];
+  return {
+    if (butir is! int || butir < 0) 'butir': 'Wajib berupa angka mulai 0',
+    if (isi['selesai'] is! bool) 'selesai': 'Wajib true atau false',
+    if (pelaku.isEmpty) 'nim': 'Isi nim atau dosen',
+    ..._wajibDiisi(isi, pelaku),
+  };
+}
+
+bool _daftarTeksSah(Object? nilai) =>
+    nilai == null || nilai is List && nilai.every((t) => t is String && t.trim().isNotEmpty);
 
 Map<String, String> _wajibDiisi(Map<String, dynamic> isi, List<String> daftarField) => {
   for (final field in daftarField)
