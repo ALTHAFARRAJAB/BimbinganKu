@@ -8,7 +8,12 @@ Dokumen ini adalah kesepakatan bentuk data dan antarmuka agar kelima anggota dap
 **`Slot`**: `id`, `dosen`, `tanggal` (YYYY-MM-DD), `jamMulai` (HH.mm), `jamSelesai`, `lokasi`, `terisi` (bool)
 
 **`Bimbingan`**: `id`, `slotId`, `slot` (objek: tanggal, jam, lokasi; disertakan di respons GET), `mahasiswa`, `nim`, `topik`,
-`tautanDokumen`, `status`, `alasanTolak`, `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`
+`tautanDokumen`, `status`, `alasanTolak`, `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`,
+`kesiapan` (hanya di respons, dihitung server, tidak disimpan: `{selesai, total, dariBimbinganId}` atau `null`)
+
+**Kesiapan:** tindak lanjut dari bimbingan `selesai` terbaru milik mahasiswa (`nim`) yang sama dengan dosen yang sama,
+pada slot yang lebih awal dari bimbingan ini (urut tanggal, jam mulai, lalu id). `null` jika belum ada atau tanpa tindak lanjut.
+Informatif: pengajuan tetap diterima walau ada butir yang belum selesai.
 
 ## 2. Status bimbingan
 

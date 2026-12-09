@@ -20,7 +20,7 @@ void pasangRuteBimbingan(Router app, Database db) {
       'AND (?3 = \'\' OR b.status = ?3) ORDER BY s.tanggal, s.jamMulai, b.id',
       [kueri['mahasiswa'] ?? '', kueri['dosen'] ?? '', kueri['status'] ?? ''],
     );
-    return sukses([for (final b in baris) _bimbingan(b)]);
+    return sukses([for (final b in baris) _bimbingan(db, b)]);
   });
 
   app.post('/api/bimbingan', (Request req) => _ajukan(db, req));
@@ -69,7 +69,7 @@ Future<Response> _ajukan(Database db, Request req) async {
     db.execute('ROLLBACK');
     rethrow;
   }
-  return sukses(_bimbingan(db.select('$_pilih WHERE b.id = ?', [id]).first), status: 201);
+  return sukses(_bimbingan(db, db.select('$_pilih WHERE b.id = ?', [id]).first), status: 201);
 }
 
 // Kedua PATCH berjalan tanpa `await` sejak cek sampai tulis, jadi perubahan tidak saling menimpa.
@@ -115,7 +115,7 @@ Response _ubahStatus(Database db, Map<String, dynamic> isi, String id) {
     db.execute('ROLLBACK');
     rethrow;
   }
-  return sukses(_bimbingan(_cariBimbingan(db, id)!));
+  return sukses(_bimbingan(db, _cariBimbingan(db, id)!));
 }
 
 Response _centang(Database db, Map<String, dynamic> isi, String id) {
@@ -140,7 +140,7 @@ Response _centang(Database db, Map<String, dynamic> isi, String id) {
     DateTime.now().toUtc().toIso8601String(),
     lama['id'],
   ]);
-  return sukses(_bimbingan(_cariBimbingan(db, id)!));
+  return sukses(_bimbingan(db, _cariBimbingan(db, id)!));
 }
 
 Row? _cariBimbingan(Database db, String id) {
@@ -157,7 +157,27 @@ bool _pelakuCocok(Map<String, dynamic> isi, Row lama, List<String> field) => [
 Response _bukanPihakTerkait() =>
     gagal(403, 'Hanya dosen pemilik slot atau mahasiswa pengaju yang berhak');
 
-Map<String, Object?> _bimbingan(Row b) => {
+/// Progres tindak lanjut bimbingan selesai terbaru (sebelum [b]) antara mahasiswa dan dosen sama.
+/// Dihitung setiap dibaca, tidak disimpan. Null jika belum ada atau tanpa tindak lanjut.
+Map<String, Object?>? _kesiapan(Database db, Row b) {
+  final sebelum = db.select(
+    'SELECT p.id, p.tindakLanjut FROM bimbingan p JOIN slot ps ON ps.id = p.slotId '
+    'WHERE p.status = \'selesai\' AND p.nim = ? AND ps.dosen = ? '
+    'AND (ps.tanggal, ps.jamMulai, p.id) < (?, ?, ?) '
+    'ORDER BY ps.tanggal DESC, ps.jamMulai DESC, p.id DESC LIMIT 1',
+    [b['nim'], b['dosen'], b['tanggal'], b['jamMulai'], b['id']],
+  );
+  if (sebelum.isEmpty) return null;
+  final butir = jsonDecode(sebelum.first['tindakLanjut'] as String) as List;
+  if (butir.isEmpty) return null;
+  return {
+    'selesai': butir.where((x) => (x as Map)['selesai'] == true).length,
+    'total': butir.length,
+    'dariBimbinganId': sebelum.first['id'],
+  };
+}
+
+Map<String, Object?> _bimbingan(Database db, Row b) => {
   'id': b['id'],
   'slotId': b['slotId'],
   'slot': {
@@ -169,4 +189,5 @@ Map<String, Object?> _bimbingan(Row b) => {
   'tindakLanjut': jsonDecode(b['tindakLanjut'] as String),
   'dibuat': b['dibuat'],
   'diubah': b['diubah'],
+  'kesiapan': _kesiapan(db, b),
 };
