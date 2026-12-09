@@ -17,7 +17,7 @@ Router buatRouter(Database db) {
   pasangRuteSlot(app, db);
   pasangRuteBimbingan(app, db);
 
-  // TODO(A): PATCH selesai, dibatalkan, dan tindak lanjut sesuai docs/kontrak.md.
+  // TODO(A): PATCH tindak lanjut sesuai docs/kontrak.md.
 
   return app;
 }
