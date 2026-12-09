@@ -16,10 +16,10 @@ Mengubah berkas milik anggota lain dilakukan lewat diskusi dan pull request, buk
 
 ## 2. Alur Git
 
-0. **Wajib sekali di awal (aktifkan aturan commit & push):**
+0. **Wajib sekali di awal (aktifkan aturan commit):**
    - Windows (PowerShell): `.\scripts\setup-hooks.ps1`
    - macOS / Linux / Git Bash: `sh scripts/setup-hooks.sh`
-   *(Ini mengaktifkan `.githooks/commit-msg` dan `.githooks/pre-push` sehingga commit tanpa penjelasan dan push yang gagal analyze/test otomatis ditolak.)*
+   *(Ini mengaktifkan `.githooks/commit-msg` sehingga commit tanpa format dan penjelasan otomatis ditolak. Pemeriksaan `analyze` dan `test` dijalankan oleh GitHub Actions CI pada setiap push/PR.)*
 1. Pastikan `main` terbaru: `git checkout main && git pull`.
 2. Buat atau pakai cabang peranmu: `git checkout -b fitur/<nama>` (lihat tabel di README).
 3. Commit kecil dan sering.
