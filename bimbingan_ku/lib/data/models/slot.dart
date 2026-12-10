@@ -1,4 +1,12 @@
 class Slot {
+  final int id;
+  final String dosen;
+  final String tanggal;
+  final String jamMulai;
+  final String jamSelesai;
+  final String lokasi;
+  final bool terisi;
+
   const Slot({
     required this.id,
     required this.dosen,
@@ -6,38 +14,50 @@ class Slot {
     required this.jamMulai,
     required this.jamSelesai,
     required this.lokasi,
-    required this.terisi,
+    this.terisi = false,
   });
 
-  factory Slot.fromJson(Map<String, dynamic> json) => Slot(
-    id: json['id'] as int,
-    dosen: json['dosen'] as String,
-    tanggal: json['tanggal'] as String,
-    jamMulai: json['jamMulai'] as String,
-    jamSelesai: json['jamSelesai'] as String,
-    lokasi: json['lokasi'] as String,
-    terisi: json['terisi'] as bool,
-  );
+  factory Slot.fromJson(Map<String, dynamic> json) {
+    return Slot(
+      id: (json['id'] as num).toInt(),
+      dosen: json['dosen']?.toString() ?? '',
+      tanggal: json['tanggal']?.toString() ?? '',
+      jamMulai: json['jamMulai']?.toString() ?? '',
+      jamSelesai: json['jamSelesai']?.toString() ?? '',
+      lokasi: json['lokasi']?.toString() ?? '',
+      terisi: json['terisi'] == true,
+    );
+  }
 
-  final int id;
-  final String dosen;
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'dosen': dosen,
+      'tanggal': tanggal,
+      'jamMulai': jamMulai,
+      'jamSelesai': jamSelesai,
+      'lokasi': lokasi,
+      'terisi': terisi,
+    };
+  }
 
-  /// YYYY-MM-DD.
-  final String tanggal;
-
-  /// HH.mm.
-  final String jamMulai;
-  final String jamSelesai;
-  final String lokasi;
-  final bool terisi;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'dosen': dosen,
-    'tanggal': tanggal,
-    'jamMulai': jamMulai,
-    'jamSelesai': jamSelesai,
-    'lokasi': lokasi,
-    'terisi': terisi,
-  };
+  Slot copyWith({
+    int? id,
+    String? dosen,
+    String? tanggal,
+    String? jamMulai,
+    String? jamSelesai,
+    String? lokasi,
+    bool? terisi,
+  }) {
+    return Slot(
+      id: id ?? this.id,
+      dosen: dosen ?? this.dosen,
+      tanggal: tanggal ?? this.tanggal,
+      jamMulai: jamMulai ?? this.jamMulai,
+      jamSelesai: jamSelesai ?? this.jamSelesai,
+      lokasi: lokasi ?? this.lokasi,
+      terisi: terisi ?? this.terisi,
+    );
+  }
 }
